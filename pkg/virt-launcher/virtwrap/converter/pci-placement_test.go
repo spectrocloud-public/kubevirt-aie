@@ -660,34 +660,37 @@ var _ = Describe("PCIe Expander Bus Assigner", func() {
 
 			Expect(domainSpec.Devices.Controllers).To(HaveLen(6))
 
+			// Groups are built from the highest NUMA node down, so the lowest
+			// NUMA group is placed last and receives the lowest bus numbers.
+			// Controllers are emitted in ascending NUMA order.
 			Expect(domainSpec.Devices.Controllers[0].Model).To(Equal(api.ControllerModelPCIeExpanderBus))
-			Expect(domainSpec.Devices.Controllers[0].Index).To(Equal("1"))
+			Expect(domainSpec.Devices.Controllers[0].Index).To(Equal("4"))
 			Expect(*domainSpec.Devices.Controllers[0].Target.NUMANode).To(Equal(uint32(0)))
-			Expect(*domainSpec.Devices.Controllers[0].Target.BusNr).To(Equal(uint32(253)))
+			Expect(*domainSpec.Devices.Controllers[0].Target.BusNr).To(Equal(uint32(250)))
 
 			Expect(domainSpec.Devices.Controllers[1].Model).To(Equal(api.ControllerModelPCIeRootPort))
-			Expect(domainSpec.Devices.Controllers[1].Index).To(Equal("2"))
-			Expect(domainSpec.Devices.Controllers[1].Address.Bus).To(Equal("1"))
+			Expect(domainSpec.Devices.Controllers[1].Index).To(Equal("5"))
+			Expect(domainSpec.Devices.Controllers[1].Address.Bus).To(Equal("4"))
 			Expect(domainSpec.Devices.Controllers[1].Address.Slot).To(Equal("0x00"))
 
 			Expect(domainSpec.Devices.Controllers[2].Model).To(Equal(api.ControllerModelPCIeRootPort))
-			Expect(domainSpec.Devices.Controllers[2].Index).To(Equal("3"))
-			Expect(domainSpec.Devices.Controllers[2].Address.Bus).To(Equal("1"))
+			Expect(domainSpec.Devices.Controllers[2].Index).To(Equal("6"))
+			Expect(domainSpec.Devices.Controllers[2].Address.Bus).To(Equal("4"))
 			Expect(domainSpec.Devices.Controllers[2].Address.Slot).To(Equal("0x01"))
 
 			Expect(domainSpec.Devices.Controllers[3].Model).To(Equal(api.ControllerModelPCIeExpanderBus))
-			Expect(domainSpec.Devices.Controllers[3].Index).To(Equal("4"))
+			Expect(domainSpec.Devices.Controllers[3].Index).To(Equal("1"))
 			Expect(*domainSpec.Devices.Controllers[3].Target.NUMANode).To(Equal(uint32(1)))
-			Expect(*domainSpec.Devices.Controllers[3].Target.BusNr).To(Equal(uint32(250)))
+			Expect(*domainSpec.Devices.Controllers[3].Target.BusNr).To(Equal(uint32(253)))
 
 			Expect(domainSpec.Devices.Controllers[4].Model).To(Equal(api.ControllerModelPCIeRootPort))
-			Expect(domainSpec.Devices.Controllers[4].Index).To(Equal("5"))
-			Expect(domainSpec.Devices.Controllers[4].Address.Bus).To(Equal("4"))
+			Expect(domainSpec.Devices.Controllers[4].Index).To(Equal("2"))
+			Expect(domainSpec.Devices.Controllers[4].Address.Bus).To(Equal("1"))
 			Expect(domainSpec.Devices.Controllers[4].Address.Slot).To(Equal("0x00"))
 
 			Expect(domainSpec.Devices.Controllers[5].Model).To(Equal(api.ControllerModelPCIeRootPort))
-			Expect(domainSpec.Devices.Controllers[5].Index).To(Equal("6"))
-			Expect(domainSpec.Devices.Controllers[5].Address.Bus).To(Equal("4"))
+			Expect(domainSpec.Devices.Controllers[5].Index).To(Equal("3"))
+			Expect(domainSpec.Devices.Controllers[5].Address.Bus).To(Equal("1"))
 			Expect(domainSpec.Devices.Controllers[5].Address.Slot).To(Equal("0x01"))
 
 			deviceBusBySource := map[string]string{}
@@ -695,10 +698,10 @@ var _ = Describe("PCIe Expander Bus Assigner", func() {
 				deviceBusBySource[hardware.PCIAddressToString(device.Source.Address)] = device.Address.Bus
 			}
 			Expect(deviceBusBySource).To(Equal(map[string]string{
-				"0000:01:00.0": "2",
-				"0000:03:00.0": "3",
-				"0000:02:00.0": "5",
-				"0000:04:00.0": "6",
+				"0000:01:00.0": "5",
+				"0000:03:00.0": "6",
+				"0000:02:00.0": "2",
+				"0000:04:00.0": "3",
 			}))
 		})
 
