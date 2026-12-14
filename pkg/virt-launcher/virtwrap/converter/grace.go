@@ -41,6 +41,7 @@ const (
 	sysfsIOMMUClassPath = "/sys/class/iommu"
 
 	graceGINodesPerGPU       = 8
+	graceLocalNUMADistance   = uint64(10)
 	gracePCIHole64MarginKiB  = uint64(1024 * 1024)
 	gracePCIHole64FloorBytes = uint64(512) << 30
 	graceMaxPCIHole64KiB     = uint64(16) << 30
@@ -471,13 +472,6 @@ func hostToGuestNUMAMap(guestToHost map[uint32]uint32) (map[uint32]uint32, error
 	return hostToGuest, nil
 }
 
-func graceBaselineNUMADistance(cellID, siblingID uint32) uint64 {
-	if cellID == siblingID {
-		return 10
-	}
-	return 80
-}
-
 // graceHostNUMADistances reads the host distance vector for a GI node. The
 // HBM-bearing first node of each GPU group can be absent from sysfs once the
 // GPU is handed to vfio. In that case, use a sibling GI node from the same
@@ -568,13 +562,20 @@ func applyGraceNUMADistances(domainSpec *api.DomainSpec, guestToHostNUMA map[uin
 					}
 				}
 				if !exists {
-					distance = graceBaselineNUMADistance(cellID, guestSiblingID)
+					if cellID == guestSiblingID {
+						// ACPI defines the local distance as 10. This is needed for
+						// the self entry of an offline HBM primary, whose row is read
+						// from an online sibling that does not list the missing node.
+						distance = graceLocalNUMADistance
+					} else {
+						return fmt.Errorf("missing host NUMA distance from node %d to node %d", hostNode, hostSiblingID)
+					}
 				}
 			}
 			// Distance 10 is the guest-local distance. Host GI nodes can report 10
 			// for related but non-identical nodes, so bump non-self entries to keep
 			// the guest NUMA distance matrix valid while preserving near-locality.
-			if cellID != guestSiblingID && distance == 10 {
+			if cellID != guestSiblingID && distance == graceLocalNUMADistance {
 				distance = 11
 			}
 			siblings = append(siblings, api.NUMACellSibling{
