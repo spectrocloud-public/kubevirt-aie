@@ -472,6 +472,18 @@ func hostToGuestNUMAMap(guestToHost map[uint32]uint32) (map[uint32]uint32, error
 	return hostToGuest, nil
 }
 
+// graceBaselineNUMADistance is kept as a commented reference for upstream
+// review. It returned 80 for every remote pair, which is not universal: this
+// host reports 11/40/80/120. A real source (ACPI SLIT) is the planned
+// replacement; the active path fails closed instead.
+//
+//	func graceBaselineNUMADistance(cellID, siblingID uint32) uint64 {
+//	    if cellID == siblingID {
+//	        return graceLocalNUMADistance
+//	    }
+//	    return 80
+//	}
+//
 // graceHostNUMADistances reads the host distance vector for a GI node. The
 // HBM-bearing first node of each GPU group can be absent from sysfs once the
 // GPU is handed to vfio. In that case, use a sibling GI node from the same
@@ -568,6 +580,9 @@ func applyGraceNUMADistances(domainSpec *api.DomainSpec, guestToHostNUMA map[uin
 						// from an online sibling that does not list the missing node.
 						distance = graceLocalNUMADistance
 					} else {
+						// See the commented graceBaselineNUMADistance above. Returning 80
+						// here is not universal, so fail closed until upstream decides on a
+						// real distance source.
 						return fmt.Errorf("missing host NUMA distance from node %d to node %d", hostNode, hostSiblingID)
 					}
 				}
